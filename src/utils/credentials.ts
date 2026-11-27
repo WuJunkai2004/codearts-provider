@@ -55,12 +55,17 @@ export function resolveDirectCreds(
   return null;
 }
 
-/** provider options > plugin options > env > /connect stored auth. */
+/** provider options > plugin options > env > /connect stored auth (unless
+ *  `allowStoredAuth` is false — DSH must not read opencode's auth.json). */
 export function resolveCreds(
   opts: { ak?: string; sk?: string } = {},
   pluginOptions: PluginOptions = {},
+  allowStoredAuth = true,
 ): { ak: string; sk: string } | null {
-  return resolveDirectCreds(opts, pluginOptions) ?? readStoredAuth();
+  return (
+    resolveDirectCreds(opts, pluginOptions) ??
+    (allowStoredAuth ? readStoredAuth() : null)
+  );
 }
 
 /** Strips a trailing `/api/v2`, so `baseURL` may be passed with or without it. */

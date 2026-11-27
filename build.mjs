@@ -1,4 +1,27 @@
 import * as esbuild from "esbuild";
+import { createRequire } from "node:module";
+import { existsSync, rmSync } from "node:fs";
+import { join } from "node:path";
+
+// DSH is optional: `@deepseek-ai/schemastery` is its only bundled dependency.
+const dsh = (() => {
+  try {
+    createRequire(import.meta.url).resolve("@deepseek-ai/schemastery");
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
+// Without that dependency the DSH half is swapped for its empty stand-in, so
+// esbuild drops it (and the schema library) from the bundle.
+const noImportDsh = {
+  name: "no-dsh",
+  setup: (build) =>
+    build.onResolve({ filter: /^\.\/dsh\/index\.js$/ }, () => ({
+      path: join(import.meta.dirname, "src/dsh/absent.ts"),
+    })),
+};
 
 // Self-contained server-plugin bundle: zero runtime deps — type-only imports
 // (`@opencode-ai/plugin`, zod) are erased, so nothing is inlined or external.
@@ -11,4 +34,5 @@ await esbuild.build({
   platform: "node",
   bundle: true,
   minify: false,
+  plugins: dsh ? [] : [noImportDsh],
 });

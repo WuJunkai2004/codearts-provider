@@ -4,9 +4,8 @@
   "description": "OpenCode provider plugin for Huawei Cloud CodeArts (snap-access InferHub API, SDK-HMAC-SHA256 signed)",
   "type": "module",
   "exports": {
-    "./server": {
-      "import": "./dist/index.js"
-    }
+    ".": "./dist/index.js",
+    "./server": "./dist/index.js"
   },
   "files": [
     "dist/index.js"
@@ -24,6 +23,9 @@
     "typecheck": "tsc --noEmit",
     "pretest": "tsc && node build.mjs",
     "test": "node --test \"test/*.test.js\""
+  },
+  "optionalDependencies": {
+    "@deepseek-ai/schemastery": "^3.18.5"
   },
   "devDependencies": {
     "@opencode-ai/plugin": "^1.18.5",
