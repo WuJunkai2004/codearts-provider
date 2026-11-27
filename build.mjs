@@ -1,6 +1,6 @@
 import * as esbuild from "esbuild";
 import { createRequire } from "node:module";
-import { existsSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 
 // DSH is optional: `@deepseek-ai/schemastery` is its only bundled dependency.
@@ -36,3 +36,20 @@ await esbuild.build({
   minify: false,
   plugins: dsh ? [] : [noImportDsh],
 });
+
+if (dsh) {
+  // Classic script (`window.__ModuleLoader__.load`), so an IIFE, not an ES module.
+  await esbuild.build({
+    entryPoints: ["src/dsh/client.ts"],
+    outfile: "dist/client.js",
+    format: "iife",
+    platform: "browser",
+    bundle: true,
+    minify: false,
+  });
+} else {
+  // A previous build with the optional dep installed may have left a client
+  // bundle behind. package.json still lists it, so remove it instead of
+  // publishing or serving stale client code from a build that has no DSH half.
+  rmSync("dist/client.js", { force: true });
+}

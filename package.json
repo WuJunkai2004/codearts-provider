@@ -5,11 +5,18 @@
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
-    "./server": "./dist/index.js"
+    "./server": "./dist/index.js",
+    "./client": "./dist/client.js"
   },
   "files": [
-    "dist/index.js"
+    "dist/index.js",
+    "dist/client.js"
   ],
+  "dsh": {
+    "client": {
+      "platform": "web"
+    }
+  },
   "keywords": [
     "opencode",
     "opencode-plugin",
