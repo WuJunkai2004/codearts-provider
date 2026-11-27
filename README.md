@@ -45,9 +45,27 @@ npm run build        # 生成 dist/（opencode 加载的就是 dist/index.js）
 }
 ```
 
+### 方式三：DSH（DeepSeek Harness / Web GUI）
+
+同一个 `dist/index.js` 也能作为 DSH 插件运行（默认导出多带一个 `apply`、`inject` 与 `Config`）。在 profile 的 `cordis.patch.yml` 里插入一行：
+
+```yaml
+- insert:
+    - id: codearts-provider          # 必须与插件里的 SETTINGS_NS 一致
+      name: 'file:///C:/.../codearts-provider/dist/index.js'
+```
+
+然后**重启 `dsh web`**（客户端插件表在启动时组装，且每个包的 `dsh.client` 清单有缓存，仅刷新页面发现不了新插件），重新打开它打印的地址。
+
+**在 DSH 里输入 AK/SK**：设置 → 模型 → 找到「华为云 CodeArts / Huawei CodeArts」卡片，卡片里就是 AK/SK 输入框（插件自带的客户端卡片，`保存并连接` 后立即重新拉取模型清单）。DSH 没有 opencode 的 `/connect` 命令，占位模型的名字会直接指向这个位置。
+
+客户端卡片源码为 `src/dsh/client.ts`，构建成 `dist/client.js`（经典脚本，走 `window.__ModuleLoader__.load`），由 `dsh.client` + `exports["./client"]` 声明。DSH 部分可选：`@deepseek-ai/schemastery` 是 optional dependency，装了才构建 `dist/client.js` 并把 DSH 宿主半边打进 `dist/index.js`，否则 `dist/index.js` 不含 DSH 代码（并清理上次构建遗留的 `dist/client.js`）。改动这一声明后需重启。
+
 ## 凭证
 
-推荐使用 `/connect` 命令选择 Huawei CodeArts，两步输入：第 1 步输入 AK（自定义提示页），第 2 步输入 SK（内置 API key 页）。存储格式：`auth.json` 中 `key` = SK、`metadata.ak` = AK。
+opencode 中推荐使用 `/connect` 命令选择 Huawei CodeArts，两步输入：第 1 步输入 AK（自定义提示页），第 2 步输入 SK（内置 API key 页）。存储格式：`auth.json` 中 `key` = SK、`metadata.ak` = AK。
+
+DSH 中在「设置 → 模型 → 华为云 CodeArts」卡片里填写（写入宿主凭证库的 `CODEARTS_AK` / `CODEARTS_SK`），也可以直接写 profile 里该行的 `config.ak` / `config.sk`。
 
 或使用环境变量方式：
 
@@ -56,9 +74,9 @@ CODEARTS_CLI_AK=<你的AK>
 CODEARTS_CLI_SK=<你的SK>
 ```
 
-优先级链：`provider options` > `plugin options` > 环境变量 `CODEARTS_CLI_AK/SK` > `/connect` 存储的凭证。
+优先级链：`provider options` > `plugin options` > 环境变量 `CODEARTS_CLI_AK/SK` > `/connect` 存储的凭证（DSH 中为宿主凭据服务 `CODEARTS_AK`/`CODEARTS_SK`）。
 
-**无凭证行为**：provider 始终注册（保证 /connect 里能看到），但模型列表只有一个占位模型 `connect-required`，名称显示"未连接 — 请使用 /connect 添加华为云 CodeArts AK/SK"，不发出任何推理请求。
+**无凭证行为**：provider 始终注册（保证 /connect 里能看到），但模型列表只有一个占位模型 `connect-required`，名称显示"未连接 — 请使用 /connect 添加华为云 CodeArts AK/SK"（DSH 下改为提示在「设置 → 模型 → 华为云 CodeArts」填写），不发出任何推理请求。
 
 ## 使用
 
