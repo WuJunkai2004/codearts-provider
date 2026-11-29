@@ -342,13 +342,13 @@ test("DSH: image blocks are inlined as image_url data URLs", async () => {
       height: 89,
       bytes: 4,
     });
-    // DSH's ImageRequestTarget is exactly { width, height, maxBytes }; any
-    // other field name leaves maxBytes undefined and the attachment service
-    // rejects the target ("maxBytes must be a positive integer").
+    // DSH's ImageRequestTarget is exactly { width, height, maxBytes }. With
+    // compression off the target carries the source's own size, which is the
+    // host's pass-through shape: nothing is re-encoded.
     assert.deepEqual(seen[0].target, {
       width: 427,
       height: 89,
-      maxBytes: 10 * 1024 * 1024,
+      maxBytes: 4,
     });
     assert.equal(seen[0].signal, true, "the request signal is forwarded");
   } finally {
@@ -381,6 +381,29 @@ test("DSH: imageRequestTarget advertises DSH's exact target fields", async () =>
     {},
   );
   assert.ok(fallback.width > 0 && fallback.height > 0);
+});
+
+test("DSH: compressImages lowers the target to the quality-60 fallback", async () => {
+  const { calls, llm } = fakeLlm();
+  const { ctx, cleanups } = fakeCtx({ llm });
+  await apply(ctx, { autoCheckin: false, compressImages: true });
+  for (const cleanup of cleanups) cleanup();
+
+  // The host walks its 85/75/60 ladder and keeps the smallest encoding when
+  // none fits, so an unreachable budget is how "always quality 60" is asked
+  // for; dimensions stay native and only the encoder quality changes.
+  assert.deepEqual(
+    calls.adapter.imageRequestTarget("codearts", "glm-5.3-flash", {
+      width: 1024,
+      height: 768,
+      bytes: 400000,
+    }),
+    {
+      width: 1024,
+      height: 768,
+      maxBytes: 1024,
+    },
+  );
 });
 
 test("DSH: an image on a host without the attachment service fails loudly", async () => {

@@ -151,7 +151,9 @@ export const Config = Schema.object({
   compressImages: Schema.boolean()
     .default(false)
     .volatile()
-    .description("发送前把图片重编码为 WebP"),
+    .description(
+      "发送前让宿主重编码图片（有 alpha 用 WebP，否则 JPEG；质量阶梯 85/75/60，取 60）",
+    ),
   describeImages: Schema.boolean()
     .default(false)
     .volatile()
@@ -342,22 +344,41 @@ interface ImageRequestTarget {
   readonly maxBytes: number;
 }
 
-/** Per-image encoded-byte budget handed to the attachment store. Note that
- *  base64 inflates it by ~4/3 when inlined, so this is the encoded budget, not
- *  the body size; the gateway still caps the whole request at 12 MB. */
+/** Fallback byte budget for a ref that does not carry its own size. */
 const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Compression-mode budget. The host encodes through its 85/75/60 quality
+ * ladder and takes the first result within `maxBytes`; a budget this small is
+ * unreachable for a real image, so the ladder is exhausted and the smallest
+ * encoding (quality 60) becomes the answer. The host picks the codec: WebP
+ * when the source keeps an alpha channel, JPEG otherwise.
+ */
+const COMPRESSED_IMAGE_MAX_BYTES = 1024;
 
 /** The durable ref always carries intrinsic dimensions; the fallbacks only
  *  keep a malformed ref from producing a zero-sized (invalid) target. */
-function imageRequestTargetFor(attachment: {
-  readonly width?: number;
-  readonly height?: number;
-}): ImageRequestTarget {
-  return {
-    width: Math.max(1, attachment.width ?? 2048),
-    height: Math.max(1, attachment.height ?? 2048),
-    maxBytes: IMAGE_MAX_BYTES,
-  };
+function imageRequestTargetFor(
+  attachment: {
+    readonly width?: number;
+    readonly height?: number;
+    readonly bytes?: number;
+  },
+  compress: boolean,
+): ImageRequestTarget {
+  const width = Math.max(1, attachment.width ?? 2048);
+  const height = Math.max(1, attachment.height ?? 2048);
+  if (!compress) {
+    // Pass-through: intrinsic dimensions plus the source's own byte length is
+    // the base-class target, so the host only re-encodes a picture that is
+    // already larger than the body cap.
+    return {
+      width,
+      height,
+      maxBytes: Math.max(1, attachment.bytes ?? IMAGE_MAX_BYTES),
+    };
+  }
+  return { width, height, maxBytes: COMPRESSED_IMAGE_MAX_BYTES };
 }
 
 /**
@@ -375,6 +396,7 @@ async function convertMessage(
   message: unknown,
   attachments: AttachmentsLike | undefined,
   signal: AbortSignal | undefined,
+  compressImages: boolean,
 ): Promise<Record<string, unknown>> {
   const record = message as {
     readonly role?: string;
@@ -410,7 +432,7 @@ async function convertMessage(
       }
       const projected = await attachments.readImageRequest(
         attachment,
-        imageRequestTargetFor(attachment),
+        imageRequestTargetFor(attachment, compressImages),
         signal,
       );
       const mediaType =
@@ -448,12 +470,20 @@ async function convertMessage(
 async function buildBody(
   options: GenerateOptionsLike,
   attachments: AttachmentsLike | undefined,
+  compressImages: boolean,
 ): Promise<string> {
   const messages: Record<string, unknown>[] = [];
   if (options.system)
     messages.push({ role: "system", content: options.system });
   for (const message of options.messages) {
-    messages.push(await convertMessage(message, attachments, options.signal));
+    messages.push(
+      await convertMessage(
+        message,
+        attachments,
+        options.signal,
+        compressImages,
+      ),
+    );
   }
   const body: Record<string, unknown> = {
     model: options.model,
@@ -606,9 +636,10 @@ async function boot(ctx: DshContext, config: DshConfig): Promise<void> {
       return undefined;
     },
 
-    /** Request projection target: normalized bytes, native dimensions. */
+    /** Request projection target: native dimensions, and either the source's
+     *  own size (pass-through) or the compression budget. */
     imageRequestTarget(_provider, _model, image) {
-      return imageRequestTargetFor(image);
+      return imageRequestTargetFor(image, live(config.compressImages) === true);
     },
 
     listModels() {
@@ -652,7 +683,7 @@ async function boot(ctx: DshContext, config: DshConfig): Promise<void> {
           "content-type": "application/json",
           accept: "text/event-stream",
         },
-        body: await buildBody(options, attachments),
+        body: await buildBody(options, attachments, compressImages),
       });
       request = await signNativeRequest(
         request,
