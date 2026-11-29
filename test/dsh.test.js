@@ -20,7 +20,12 @@ const { apply, Config } = await import("../.tsc/dsh/index.js");
 
 /** A fake llm runtime that records what the plugin registers. */
 function fakeLlm() {
-  const calls = { providers: undefined, adapter: undefined, entries: [], replaces: 0 };
+  const calls = {
+    providers: undefined,
+    adapter: undefined,
+    entries: [],
+    replaces: 0,
+  };
   return {
     calls,
     llm: {
@@ -154,7 +159,10 @@ test("DSH: Chinese locale localizes the display name and hint", async () => {
     for (const cleanup of cleanups) cleanup();
 
     assert.equal(calls.entries[0].displayName, "华为云 CodeArts");
-    assert.equal(calls.adapter.providerInfo("codearts").name, "华为云 CodeArts");
+    assert.equal(
+      calls.adapter.providerInfo("codearts").name,
+      "华为云 CodeArts",
+    );
     const models = await calls.adapter.listModels();
     assert.match(models[0].name, /设置 → 模型/);
   } finally {
@@ -184,7 +192,10 @@ test("DSH: credentials resolve from the host credential service, per call", asyn
       return undefined;
     },
   };
-  const { ctx, cleanups } = fakeCtx({ llm, services: [["credentials", credentials]] });
+  const { ctx, cleanups } = fakeCtx({
+    llm,
+    services: [["credentials", credentials]],
+  });
   // A closed loopback port: with credentials present the request reaches the
   // transport, and fails there instead of on the credential gate — without
   // touching the real gateway.
@@ -228,11 +239,18 @@ test("DSH: a credential change re-runs discovery and announces the topology", as
     assert.equal(calls.replaces, 1);
 
     const listener = listeners.get("credentials/reference-updated");
-    assert.ok(typeof listener === "function", "the plugin listens for credential writes");
+    assert.ok(
+      typeof listener === "function",
+      "the plugin listens for credential writes",
+    );
 
     listener("SOMETHING_ELSE");
     await new Promise((resolve) => setTimeout(resolve, 10));
-    assert.equal(calls.replaces, 1, "unrelated references do not refresh the catalog");
+    assert.equal(
+      calls.replaces,
+      1,
+      "unrelated references do not refresh the catalog",
+    );
 
     listener("CODEARTS_AK");
     // With no credentials the discovery falls back to the hint model, which is
@@ -313,7 +331,10 @@ test("DSH: image blocks are inlined as image_url data URLs", async () => {
       user.content.map((part) => part.type),
       ["text", "image_url"],
     );
-    assert.equal(user.content[1].image_url.url, "data:image/png;base64,AQIDBA==");
+    assert.equal(
+      user.content[1].image_url.url,
+      "data:image/png;base64,AQIDBA==",
+    );
     assert.deepEqual(seen[0].ref, {
       attachmentId: "abc",
       mediaType: "image/png",
@@ -321,13 +342,13 @@ test("DSH: image blocks are inlined as image_url data URLs", async () => {
       height: 89,
       bytes: 4,
     });
-    // DSH's ImageRequestTarget, not an ad-hoc { maxBytes } shape: the
-    // attachment service rejects a target without maxImageBytes/imageTargetBytes.
+    // DSH's ImageRequestTarget is exactly { width, height, maxBytes }; any
+    // other field name leaves maxBytes undefined and the attachment service
+    // rejects the target ("maxBytes must be a positive integer").
     assert.deepEqual(seen[0].target, {
       width: 427,
       height: 89,
-      maxImageBytes: 10 * 1024 * 1024,
-      imageTargetBytes: 10 * 1024 * 1024,
+      maxBytes: 10 * 1024 * 1024,
     });
     assert.equal(seen[0].signal, true, "the request signal is forwarded");
   } finally {
@@ -350,12 +371,15 @@ test("DSH: imageRequestTarget advertises DSH's exact target fields", async () =>
     {
       width: 1024,
       height: 768,
-      maxImageBytes: 10 * 1024 * 1024,
-      imageTargetBytes: 10 * 1024 * 1024,
+      maxBytes: 10 * 1024 * 1024,
     },
   );
   // A zero/missing dimension must never produce an invalid target.
-  const fallback = calls.adapter.imageRequestTarget("codearts", "glm-5.3-flash", {});
+  const fallback = calls.adapter.imageRequestTarget(
+    "codearts",
+    "glm-5.3-flash",
+    {},
+  );
   assert.ok(fallback.width > 0 && fallback.height > 0);
 });
 
@@ -508,7 +532,9 @@ test("DSH: a stored key pair yields the real model list (end-to-end discovery)",
       });
     }
     if (url.includes("/v1/model/thinking-variants")) {
-      return json({ variants: { "glm-5.3-flash": { strengths: ["low", "high"] } } });
+      return json({
+        variants: { "glm-5.3-flash": { strengths: ["low", "high"] } },
+      });
     }
     throw new Error(`unexpected request: ${url}`);
   };
@@ -529,7 +555,10 @@ test("DSH: a stored key pair yields the real model list (end-to-end discovery)",
 
     // Per the adapter contract, `resolveModel` carries the request-side window
     // and the ordered effort ids.
-    const resolved = await calls.adapter.resolveModel("codearts", "glm-5.3-flash");
+    const resolved = await calls.adapter.resolveModel(
+      "codearts",
+      "glm-5.3-flash",
+    );
     assert.equal(resolved.context.contextWindow, 200000);
     assert.deepEqual(
       resolved.reasoning.efforts.map((effort) => effort.id),
@@ -588,7 +617,10 @@ test("DSH: discovery re-runs when the credential service becomes active", async 
     credentials.ready = true;
     injected[0].callback();
     await new Promise((resolve) => setTimeout(resolve, 30));
-    assert.ok(attempted > 0, "discovery ran with the activated credential service");
+    assert.ok(
+      attempted > 0,
+      "discovery ran with the activated credential service",
+    );
     // Whatever the offline discovery falls back to (the last good list when a
     // previous test populated it), the callback reached the discovery path.
     assert.ok(calls.replaces >= 1);

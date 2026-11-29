@@ -45,9 +45,10 @@ const REFRESH_INTERVAL_MS = 60_000;
 const FALLBACK_SESSION_ID = randomSessionId();
 
 /**
- * Row id in the profile patch; DSH keys settings namespaces by that id, and the
- * Models page binds a provider card to the namespace its descriptor names.
- * `resolveSettingsNs()` still verifies it against the live directory.
+ * Row id in the profile patch (`cordis.patch.yml`); DSH keys settings
+ * namespaces by that id, and the Models page binds a provider card to the
+ * namespace its descriptor names. `resolveSettingsNs()` still verifies it
+ * against the live directory.
  */
 const SETTINGS_NS = "codearts-provider";
 
@@ -337,12 +338,13 @@ interface AttachmentsLike {
 interface ImageRequestTarget {
   readonly width: number;
   readonly height: number;
-  readonly maxImageBytes: number;
-  readonly imageTargetBytes: number;
+  /** Encoded-byte budget before base64 expansion. */
+  readonly maxBytes: number;
 }
 
-/** Per-image byte target handed to the attachment store (the gateway rejects
- *  bodies over 12 MB, and a request may carry several images). */
+/** Per-image encoded-byte budget handed to the attachment store. Note that
+ *  base64 inflates it by ~4/3 when inlined, so this is the encoded budget, not
+ *  the body size; the gateway still caps the whole request at 12 MB. */
 const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 
 /** The durable ref always carries intrinsic dimensions; the fallbacks only
@@ -354,8 +356,7 @@ function imageRequestTargetFor(attachment: {
   return {
     width: Math.max(1, attachment.width ?? 2048),
     height: Math.max(1, attachment.height ?? 2048),
-    maxImageBytes: IMAGE_MAX_BYTES,
-    imageTargetBytes: IMAGE_MAX_BYTES,
+    maxBytes: IMAGE_MAX_BYTES,
   };
 }
 
