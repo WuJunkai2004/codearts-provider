@@ -10,9 +10,13 @@
   },
   "files": [
     "dist/index.js",
-    "dist/client.js"
+    "dist/client.js",
+    "cordis.patch.yml"
   ],
   "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web"
     }
@@ -31,10 +35,8 @@
     "pretest": "tsc && node build.mjs",
     "test": "node --test \"test/*.test.js\""
   },
-  "optionalDependencies": {
-    "@deepseek-ai/schemastery": "^3.18.5"
-  },
   "devDependencies": {
+    "@deepseek-ai/schemastery": "^3.18.5",
     "@opencode-ai/plugin": "^1.18.5",
     "@types/node": "^22.0.0",
     "esbuild": "^0.25.0",

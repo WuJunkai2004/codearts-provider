@@ -35,7 +35,7 @@
     /** Must match `AK_REF` / `SK_REF` in src/dsh/index.ts. */
     const AK_REF = "CODEARTS_AK";
     const SK_REF = "CODEARTS_SK";
-    /** Must match `SETTINGS_NS` in src/dsh/index.ts (the profile row id). */
+    /** Must match `SETTINGS_NS` in src/dsh/index.ts and the row id in `cordis.patch.yml`. */
     const SLOT = "settings.models.provider-card";
     const SLOT_KEY = "codearts-provider";
     /**
