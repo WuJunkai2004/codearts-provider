@@ -174,7 +174,8 @@ test("sse: an empty completion finishes as a retryable EMPTY_RESPONSE error", as
         kind: "error",
         failure: {
           code: "EMPTY_RESPONSE",
-          message: "CodeArts completed the request without returning any content",
+          message:
+            "CodeArts completed the request without returning any content",
         },
       },
     },

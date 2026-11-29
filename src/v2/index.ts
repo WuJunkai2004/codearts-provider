@@ -17,10 +17,7 @@
  */
 
 import { signNativeRequest, isChatCompletionsUrl } from "../utils/signer.js";
-import {
-  guardChatResponse,
-  isInferHubModerationError,
-} from "../utils/sse.js";
+import { guardChatResponse, isInferHubModerationError } from "../utils/sse.js";
 import { autoCheckin } from "../utils/welfare.js";
 import { registerQuotaRpc } from "../utils/quota-panel.js";
 import { detectLangZH, getTranslations } from "../utils/i18n.js";

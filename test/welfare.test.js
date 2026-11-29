@@ -207,8 +207,16 @@ test("autoCheckin: server-reported claimed state needs no claim (idempotent)", a
   ]);
   const out = await autoCheckin(reqk(doFetch, "CK-ALREADY"));
   assert.equal(out.result, "already");
-  assert.equal(doFetch.calls.length, 1, "delivery only — the server is the truth");
-  assert.equal(await autoCheckin(reqk(doFetch, "CK-ALREADY")), null, "guarded after");
+  assert.equal(
+    doFetch.calls.length,
+    1,
+    "delivery only — the server is the truth",
+  );
+  assert.equal(
+    await autoCheckin(reqk(doFetch, "CK-ALREADY")),
+    null,
+    "guarded after",
+  );
 });
 
 test("autoCheckin: per-AK guard — another account still probes", async () => {
@@ -228,7 +236,9 @@ test("autoCheckin: failure backs off, then probes again after the window", async
       "/v1/ops/delivery",
       () =>
         healthy
-          ? deliveryResponse([{ ...DAILY, status: "ELIGIBLE", claimable: true }])
+          ? deliveryResponse([
+              { ...DAILY, status: "ELIGIBLE", claimable: true },
+            ])
           : Promise.reject(new Error("boom")),
     ],
     ...CLAIM_HANDLERS().slice(1),
@@ -241,7 +251,10 @@ test("autoCheckin: failure backs off, then probes again after the window", async
   // within the 10-min backoff: skipped without touching the network
   const before = doFetch.calls.length;
   assert.equal(
-    await autoCheckin(reqk(doFetch, "CK-BACKOFF"), new Date(t0.getTime() + 60_000)),
+    await autoCheckin(
+      reqk(doFetch, "CK-BACKOFF"),
+      new Date(t0.getTime() + 60_000),
+    ),
     null,
   );
   assert.equal(doFetch.calls.length, before, "no call during backoff");

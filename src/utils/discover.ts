@@ -67,9 +67,7 @@ export function pickAgentId(
 /** Normalizes the gateway's `supported_thinking_strengths` (strings or
  * numbers, possibly sloppy) into clean string levels: trimmed, deduped,
  * order preserved. The gateway list is the truth — no local defaults. */
-export function normalizeThinkingLevels(
-  raw: unknown,
-): string[] | undefined {
+export function normalizeThinkingLevels(raw: unknown): string[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const levels: string[] = [];
   for (const value of raw) {

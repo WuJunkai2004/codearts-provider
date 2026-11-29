@@ -55,10 +55,12 @@ function bunImageFactory(): ((input: unknown) => BunImageLike) | null {
   return null;
 }
 
-export function createImageCompressor(options: {
-  quality?: number;
-  maxEntries?: number;
-} = {}): ImageCompressor | null {
+export function createImageCompressor(
+  options: {
+    quality?: number;
+    maxEntries?: number;
+  } = {},
+): ImageCompressor | null {
   const factory = bunImageFactory();
   if (!factory) return null;
   const quality = options.quality ?? WEBP_QUALITY;
@@ -91,7 +93,10 @@ export function createImageCompressor(options: {
         const originalBytes = Math.floor((base64.length * 3) / 4);
         const raw = await factory(imageUrl).webp({ quality }).toBuffer();
         const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
-        if (bytes.length > 0 && bytes.length < originalBytes * MIN_SAVING_RATIO) {
+        if (
+          bytes.length > 0 &&
+          bytes.length < originalBytes * MIN_SAVING_RATIO
+        ) {
           result = `data:image/webp;base64,${Buffer.from(bytes).toString("base64")}`;
         }
       } catch {

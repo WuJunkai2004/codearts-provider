@@ -254,7 +254,10 @@ test("applyCliBodyShape echoes multimodal text parts as user_prompt", () => {
           role: "user",
           content: [
             { type: "text", text: "这张图是什么？" },
-            { type: "image_url", image_url: { url: "data:image/png;base64,AA" } },
+            {
+              type: "image_url",
+              image_url: { url: "data:image/png;base64,AA" },
+            },
           ],
         },
       ],
@@ -287,7 +290,10 @@ test("applyImageBudget captions newest old-turn images first (cache-stable)", as
   const build = () => ({
     model: "glm-5.3-flash",
     messages: [
-      { role: "user", content: [{ type: "text", text: "turn1" }, imagePart(4, "w")] },
+      {
+        role: "user",
+        content: [{ type: "text", text: "turn1" }, imagePart(4, "w")],
+      },
       { role: "assistant", content: "ok" },
       {
         role: "user",
@@ -298,7 +304,10 @@ test("applyImageBudget captions newest old-turn images first (cache-stable)", as
         ],
       },
       { role: "assistant", content: "ok" },
-      { role: "user", content: [{ type: "text", text: "current" }, imagePart(4, "z")] },
+      {
+        role: "user",
+        content: [{ type: "text", text: "current" }, imagePart(4, "z")],
+      },
     ],
   });
   const store = memoryCaptionStore();
@@ -326,8 +335,7 @@ test("applyImageBudget captions newest old-turn images first (cache-stable)", as
     "current turn stays native",
   );
   assert.ok(
-    Buffer.byteLength(JSON.stringify(parsed), "utf8") <=
-      MAX_CHAT_BODY_BYTES,
+    Buffer.byteLength(JSON.stringify(parsed), "utf8") <= MAX_CHAT_BODY_BYTES,
   );
 
   // A later turn replays the same original history: cached captions apply
@@ -377,9 +385,19 @@ test("applyImageBudget keeps images native when captions fail (no placeholder)",
   const parsed = {
     model: "glm-5.3-flash",
     messages: [
-      { role: "user", content: [{ type: "text", text: "old" }, imagePart(6, "a"), imagePart(6, "b")] },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "old" },
+          imagePart(6, "a"),
+          imagePart(6, "b"),
+        ],
+      },
       { role: "assistant", content: "ok" },
-      { role: "user", content: [{ type: "text", text: "current" }, imagePart(6, "c")] },
+      {
+        role: "user",
+        content: [{ type: "text", text: "current" }, imagePart(6, "c")],
+      },
     ],
   };
   const calls = [];
@@ -395,7 +413,10 @@ test("applyImageBudget keeps images native when captions fail (no placeholder)",
   const parts = parsed.messages.flatMap((m) =>
     Array.isArray(m.content) ? m.content : [],
   );
-  assert.ok(parts.some((p) => p.type === "image_url"), "images kept");
+  assert.ok(
+    parts.some((p) => p.type === "image_url"),
+    "images kept",
+  );
   assert.ok(
     !parts.some((p) => p.type === "text" && /image omitted/.test(p.text)),
     "no information-losing placeholder",
@@ -431,11 +452,19 @@ test("applyImageBudget compresses every image (including current turn) and skips
   assert.equal(compressCalls.length, 13, "old + current turn images");
   assert.equal(result.compressed, 13);
   assert.equal(result.captioned, 0);
-  assert.equal(captionCalls.length, 0, "no caption model calls after compression");
+  assert.equal(
+    captionCalls.length,
+    0,
+    "no caption model calls after compression",
+  );
   assert.ok(
-    parsed.messages[0].content.slice(1).every(
-      (p) => p.type === "image_url" && p.image_url.url === "data:image/jpeg;base64,COMPRESSED",
-    ),
+    parsed.messages[0].content
+      .slice(1)
+      .every(
+        (p) =>
+          p.type === "image_url" &&
+          p.image_url.url === "data:image/jpeg;base64,COMPRESSED",
+      ),
     "all old images compressed",
   );
   assert.equal(
@@ -460,7 +489,10 @@ test("applyImageBudget leaves an over-limit compressed body to the gateway", asy
         ],
       },
       { role: "assistant", content: "ok" },
-      { role: "user", content: [{ type: "text", text: "current" }, imagePart(4, "-cur")] },
+      {
+        role: "user",
+        content: [{ type: "text", text: "current" }, imagePart(4, "-cur")],
+      },
     ],
   };
   const captionCalls = [];
@@ -480,7 +512,9 @@ test("applyImageBudget leaves an over-limit compressed body to the gateway", asy
     "compression mode never invokes the caption model (no slowdown)",
   );
   assert.ok(
-    !parsed.messages[0].content.some((p) => p.type === "text" && /caption/.test(p.text)),
+    !parsed.messages[0].content.some(
+      (p) => p.type === "text" && /caption/.test(p.text),
+    ),
   );
 });
 
@@ -488,11 +522,17 @@ test("applyImageBudget replays cached compression without re-encoding", async ()
   const build = () => ({
     model: "glm-5.3-flash",
     messages: [
-      { role: "user", content: [{ type: "text", text: "old" }, imagePart(1, "cached")] },
+      {
+        role: "user",
+        content: [{ type: "text", text: "old" }, imagePart(1, "cached")],
+      },
       { role: "assistant", content: "ok" },
       {
         role: "user",
-        content: [{ type: "text", text: "current" }, imagePart(1, "cached-cur")],
+        content: [
+          { type: "text", text: "current" },
+          imagePart(1, "cached-cur"),
+        ],
       },
     ],
   });
@@ -1628,12 +1668,20 @@ test("V2 retry hook: flaky moderation family becomes retryable, others keep host
     decision: { retry: true, delay: 5000 },
   };
   await hook.cb(proposed);
-  assert.deepEqual(proposed.decision, { retry: true, delay: 5000 }, "untouched");
+  assert.deepEqual(
+    proposed.decision,
+    { retry: true, delay: 5000 },
+    "untouched",
+  );
 
   // Real auth failure (APIG signature, no InferHub prefix) stays terminal.
   const apig = {
     ...event,
-    error: { type: "provider.auth", message: "APIG.0301 decrypt token fail", status: 403 },
+    error: {
+      type: "provider.auth",
+      message: "APIG.0301 decrypt token fail",
+      status: 403,
+    },
     decision: { retry: false },
   };
   await hook.cb(apig);
@@ -1663,7 +1711,11 @@ test("V2 retry hook: flaky moderation family becomes retryable, others keep host
     decision: { retry: false },
   };
   await hook.cb(invalidParams);
-  assert.deepEqual(invalidParams.decision, { retry: false }, "invalid params not retried");
+  assert.deepEqual(
+    invalidParams.decision,
+    { retry: false },
+    "invalid params not retried",
+  );
 
   // Foreign-provider events pass through untouched.
   const foreign = {
@@ -1672,7 +1724,11 @@ test("V2 retry hook: flaky moderation family becomes retryable, others keep host
     decision: { retry: false },
   };
   await hook.cb(foreign);
-  assert.deepEqual(foreign.decision, { retry: false }, "other providers untouched");
+  assert.deepEqual(
+    foreign.decision,
+    { retry: false },
+    "other providers untouched",
+  );
 });
 
 process.on("unhandledRejection", (e) => {

@@ -17,7 +17,13 @@ import {
   resolveCreds,
   type StoredAuthEntry,
 } from "../utils/credentials.js";
-import { fetchModels, hintConfigModel, toConfigModel, toModel, type ConfigModel } from "../utils/models.js";
+import {
+  fetchModels,
+  hintConfigModel,
+  toConfigModel,
+  toModel,
+  type ConfigModel,
+} from "../utils/models.js";
 
 /**
  * V1 plugin function (docs/build/plugins/migrate-v1): returns the `config`,

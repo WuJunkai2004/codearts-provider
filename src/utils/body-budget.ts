@@ -80,7 +80,8 @@ function imageUrlOf(part: unknown): string | null {
   return null;
 }
 
-const isInlineImageUrl = (url: string): boolean => url.startsWith("data:image/");
+const isInlineImageUrl = (url: string): boolean =>
+  url.startsWith("data:image/");
 
 /** Walks the OpenAI `messages[].content` arrays. Tool schemas and other fields
  * stay untouched. */

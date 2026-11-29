@@ -9,7 +9,10 @@ import vm from "node:vm";
  * stub keeps the two contracts this repository owns honest — the slot cell key
  * and the credential references — without a browser.
  */
-const SOURCE = readFileSync(new URL("../dist/client.js", import.meta.url), "utf8");
+const SOURCE = readFileSync(
+  new URL("../dist/client.js", import.meta.url),
+  "utf8",
+);
 
 /** Minimal React stand-in: element objects plus stable-id hooks. */
 function createReact() {
@@ -65,15 +68,25 @@ function loadClient(React) {
   };
   // The card bounds every Host Remote call with `setTimeout`, so the sandbox
   // needs the timers a browser provides.
-  const context = vm.createContext({ window, console, setTimeout, clearTimeout });
+  const context = vm.createContext({
+    window,
+    console,
+    setTimeout,
+    clearTimeout,
+  });
   vm.runInContext(SOURCE, context, { filename: "dist/client.js" });
-  assert.equal(registrations.length, 1, "the script registers exactly one client module");
+  assert.equal(
+    registrations.length,
+    1,
+    "the script registers exactly one client module",
+  );
   return { spec: registrations[0], plugin: registrations[0].factory(require) };
 }
 
 /** Expand function components into plain element trees (the stub renderer). */
 function expand(node) {
-  if (node === null || node === undefined || typeof node !== "object") return node;
+  if (node === null || node === undefined || typeof node !== "object")
+    return node;
   if (Array.isArray(node)) return node.map(expand);
   if (typeof node.type === "function") return expand(node.type(node.props));
   return {
@@ -245,7 +258,10 @@ test("client: registers the codearts-provider cell of the provider-card slot", (
   const registered = [];
   const remote = fakeRemote();
   plugin.apply({
-    locale: { getSnapshot: () => ({ active: "en" }), subscribe: () => () => {} },
+    locale: {
+      getSnapshot: () => ({ active: "en" }),
+      subscribe: () => () => {},
+    },
     slots: {
       inject(slot, factory) {
         injected.push({ slot, disposable: factory() });
@@ -265,19 +281,20 @@ test("client: registers the codearts-provider cell of the provider-card slot", (
   // The API Gateway reference requires the caller to declare the Remote
   // namespace it reads; an undeclared namespace is the bug that made the card's
   // save issue no request at all.
-  assert.deepEqual([...plugin.inject], [
-    "slots",
-    "locale",
-    "remote",
-    "remote.credentials",
-  ]);
+  assert.deepEqual(
+    [...plugin.inject],
+    ["slots", "locale", "remote", "remote.credentials"],
+  );
   // Plain row id plus the cordis:include-prefixed namespace the Models page may
   // use as the keyed slot's entryKey.
   assert.deepEqual(
     registered.map((entry) => ({ ...entry.options })),
     [
       { name: "settings.models.provider-card", key: "codearts-provider" },
-      { name: "settings.models.provider-card", key: "include:codearts-provider" },
+      {
+        name: "settings.models.provider-card",
+        key: "include:codearts-provider",
+      },
     ],
   );
   assert.equal(typeof registered[1].component, "function");
@@ -295,7 +312,9 @@ test("client: the card describes CODEARTS_AK and CODEARTS_SK on mount", async ()
   assert.equal(textOf(status[0]), "Configured");
   // Write-only: the inputs never carry a value from the store.
   assert.equal(
-    findAll(tree, (node) => node.type === "input").every((node) => node.props.value === ""),
+    findAll(tree, (node) => node.type === "input").every(
+      (node) => node.props.value === "",
+    ),
     true,
   );
 });
@@ -305,8 +324,12 @@ test("client: saving writes both references, then reports the new state", async 
   const { render } = mountCard({ remote });
   const first = await render();
 
-  inputByPlaceholder(first, "Access Key Id").props.onChange({ target: { value: " AK1 " } });
-  inputByPlaceholder(first, "Secret Access Key").props.onChange({ target: { value: "SK1" } });
+  inputByPlaceholder(first, "Access Key Id").props.onChange({
+    target: { value: " AK1 " },
+  });
+  inputByPlaceholder(first, "Secret Access Key").props.onChange({
+    target: { value: "SK1" },
+  });
 
   const second = await render();
   buttonByText(second, "Save & connect").props.onClick();
