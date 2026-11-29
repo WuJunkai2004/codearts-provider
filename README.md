@@ -47,19 +47,20 @@ npm run build        # 生成 dist/（opencode 加载的就是 dist/index.js）
 
 ### 方式三：DSH（DeepSeek Harness / Web GUI）
 
-同一个 `dist/index.js` 也能作为 DSH 插件运行（默认导出多带一个 `apply`、`inject` 与 `Config`）。在 profile 的 `cordis.patch.yml` 里插入一行：
+同一个 `dist/index.js` 也能作为 DSH 插件运行（默认导出多带一个 `apply`、`inject` 与 `Config`）。包内自带 bundle patch 层（`dsh.bundle.patch` → `cordis.patch.yml`），所以**不需要手写 profile 补丁**，用 DSH 自己的安装命令即可：
 
-```yaml
-- insert:
-    - id: codearts-provider          # 必须与插件里的 SETTINGS_NS 一致
-      name: 'file:///C:/.../codearts-provider/dist/index.js'
+```bash
+# 在插件目录构建出 dist/ 之后，把该目录作为依赖装进 profile
+dsh plugin --profile web add <插件目录的绝对路径>
 ```
+
+安装器会把它加进 profile 的依赖（依赖名就是包名 `opencode-codearts-provider`）并自动登记为 profile bundle；包内 `cordis.patch.yml` 声明的行 id 是 `codearts-provider`（必须与插件源码里的 `SETTINGS_NS` 一致），`name` 用的是包名本身。**如果安装时用了别名**（例如 profile 习惯用 `@local/<包名>`），就把 `cordis.patch.yml` 的 `name` 改成那个别名——行名必须等于 profile 里实际登记的依赖名。
 
 然后**重启 `dsh web`**（客户端插件表在启动时组装，且每个包的 `dsh.client` 清单有缓存，仅刷新页面发现不了新插件），重新打开它打印的地址。
 
 **在 DSH 里输入 AK/SK**：设置 → 模型 → 找到「华为云 CodeArts / Huawei CodeArts」卡片，卡片里就是 AK/SK 输入框（插件自带的客户端卡片，`保存并连接` 后立即重新拉取模型清单）。DSH 没有 opencode 的 `/connect` 命令，占位模型的名字会直接指向这个位置。
 
-客户端卡片源码为 `src/dsh/client.ts`，构建成 `dist/client.js`（经典脚本，走 `window.__ModuleLoader__.load`），由 `dsh.client` + `exports["./client"]` 声明。DSH 部分可选：`@deepseek-ai/schemastery` 是 optional dependency，装了才构建 `dist/client.js` 并把 DSH 宿主半边打进 `dist/index.js`，否则 `dist/index.js` 不含 DSH 代码（并清理上次构建遗留的 `dist/client.js`）。改动这一声明后需重启。
+客户端卡片源码为 `src/dsh/client.ts`，构建成 `dist/client.js`（经典脚本，走 `window.__ModuleLoader__.load`），由 `dsh.client` + `exports["./client"]` 声明。DSH 部分可选：`@deepseek-ai/schemastery` 是 devDependency（只在构建期使用，不会随包分发给下游消费者），装了才构建 `dist/client.js` 并把 DSH 宿主半边打进 `dist/index.js`，否则 `dist/index.js` 不含 DSH 代码（并清理上次构建遗留的 `dist/client.js`）。改动这一声明后需重启。
 
 ## 凭证
 
