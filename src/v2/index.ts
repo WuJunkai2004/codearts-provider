@@ -37,9 +37,10 @@ import type {
   V2Context,
 } from "./types.js";
 
-/** Credentials for request signing: plugin options > env > /connect
- * connection > auth.json. Resolved lazily — /connect credentials are
- * invisible on first boot, so the hook must not cache them at setup. */
+/** Credentials for request signing and model discovery: plugin options > env >
+ * /connect connection (opencode's database) > auth.json. Resolved lazily —
+ * /connect credentials are invisible on first boot, so the hook must not
+ * cache them at setup. */
 async function resolveRequestCreds(
   ctx: V2Context,
   options: Record<string, unknown>,
@@ -83,9 +84,13 @@ export async function setup(ctx: V2Context): Promise<(() => void) | void> {
 
   const base = resolveBase({}, options);
 
-  // Same discovery/fallback semantics as the V1 config hook: discovered
-  // models, else the cached list, else a single /connect hint model.
-  const { models } = await fetchModels({}, options);
+  // Same discovery/fallback semantics as the V1 config hook, but credentials
+  // ride the DB-aware resolver: /connect stores them in opencode's database,
+  // and auth.json is only the one-time legacy import (frozen — never written
+  // by v2), so discovery must follow the same chain as request signing.
+  const { models } = await fetchModels({}, options, {
+    creds: () => resolveRequestCreds(ctx, options),
+  });
   const buildModels = (
     discovered: Awaited<ReturnType<typeof fetchModels>>["models"],
   ): Record<string, unknown>[] =>
@@ -241,7 +246,9 @@ export async function setup(ctx: V2Context): Promise<(() => void) | void> {
     if (refreshing) return;
     refreshing = true;
     try {
-      const { models: next } = await fetchModels({}, options);
+      const { models: next } = await fetchModels({}, options, {
+        creds: () => resolveRequestCreds(ctx, options),
+      });
       const nextModels = buildModels(next);
       if (JSON.stringify(nextModels) !== JSON.stringify(source.models)) {
         source.models = nextModels;

@@ -14,14 +14,19 @@ let lastGoodModels: DiscoveredModel[] | null = null;
 export async function fetchModels(
   opts: Record<string, unknown>,
   pluginOptions: PluginOptions,
-  options: { storedAuth?: boolean } = {},
+  options: {
+    storedAuth?: boolean;
+    creds?: () => Promise<{ ak: string; sk: string } | null>;
+  } = {},
 ) {
   const base = resolveBase(opts as { baseURL?: string }, pluginOptions);
-  const creds = resolveCreds(
-    opts as { ak?: string; sk?: string },
-    pluginOptions,
-    options.storedAuth !== false,
-  );
+  const creds = options.creds
+    ? await options.creds()
+    : resolveCreds(
+        opts as { ak?: string; sk?: string },
+        pluginOptions,
+        options.storedAuth !== false,
+      );
   if (!creds) {
     syncOpengwModels(null);
     return { base, models: null as DiscoveredModel[] | null, creds: null };
