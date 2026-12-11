@@ -1589,6 +1589,57 @@ test("V2 setup: without credentials the hook leaves requests unsigned", async ()
   );
 });
 
+test("V2 setup: model discovery reads DB connection credentials, not just auth.json", async (t) => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("useragents"))
+      return Response.json({
+        agents: [{ agent_id: "ag1", supported_clients: ["CLI"] }],
+      });
+    if (url.includes("agents/detail")) {
+      return Response.json({
+        gpts: {
+          models: [
+            {
+              model_name: "DBOnly-9B",
+              model_alias: "dbonly-9b",
+              model_parameters: { context_window: 8192, max_tokens: 2048 },
+            },
+          ],
+        },
+      });
+    }
+    throw new Error("unexpected url " + url);
+  };
+  t.after(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  const mod = await import("../dist/index.js?v2-db-creds");
+  const { ctx, recorded } = makeV2Context({ baseURL: "https://example.com" });
+  // /connect in opencode v2 stores credentials in the database; auth.json is
+  // the one-time legacy import and stays stale after a rotation (and is empty
+  // here — HOME points at a temp dir). Discovery must see the DB credential.
+  ctx.integration.connection.active = async () => ({ id: "conn1" });
+  ctx.integration.connection.resolve = async () => ({
+    type: "key",
+    key: "DBSK",
+    metadata: { ak: "DBAK" },
+  });
+
+  const cleanup = await mod.default.setup(ctx);
+  cleanup();
+
+  const add = recorded.providerCalls[0].find((c) => c.op === "add");
+  assert.ok(add, "provider source contributed");
+  assert.deepEqual(
+    add.input.models.map((m) => m.id),
+    ["dbonly-9b"],
+    "discovery used the DB credential instead of falling back to the hint model",
+  );
+});
+
 test("V2 setup: integration key method collects the AK, no LLM tools registered", async () => {
   const mod = await import("../dist/index.js?v2-auth");
   const { ctx, recorded } = makeV2Context({});
